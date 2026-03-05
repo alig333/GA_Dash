@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garden Advisory — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B2A4A;--navy-l:#243660;--navy-d:#111C33;--gold:#B8962E;--gold-l:#D4AF5A;--gold-pale:#FDF6E3;--cream:#FAF8F3;--white:#FFF;--g100:#F4F2ED;--g200:#E8E4DC;--g300:#D0C9BC;--g400:#A89E8C;--g600:#6B6357;--g800:#2C2820;--green:#1A5E38;--green-l:#E6F4EC;--amber:#92400E;--amber-l:#FEF3C7;--blue:#1E3A8A;--blue-l:#EFF6FF;--red:#991B1B;--red-l:#FEF2F2;--purple:#4C1D95;--purple-l:#F5F3FF;--teal:#0F766E;--teal-l:#F0FDFA;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--g800);min-height:100vh;}
+.app{display:flex;min-height:100vh;}
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--navy);flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-brand{padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,.07);}
+.sb-wordmark{font-family:'Playfair Display',serif;font-size:15.5px;color:#fff;letter-spacing:.02em;}
+.sb-tagline{font-size:9px;color:var(--gold-l);letter-spacing:.14em;text-transform:uppercase;margin-top:3px;font-weight:600;}
+.sb-nav{padding:14px 0;flex:1;}
+.sb-section{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.25);padding:0 18px;margin:14px 0 5px;font-weight:700;}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 18px;font-size:12.5px;color:rgba(255,255,255,.55);cursor:pointer;transition:all .12s;border-left:2px solid transparent;}
+.sb-item:hover{color:#fff;background:rgba(255,255,255,.05);}
+.sb-item.active{color:#fff;background:rgba(184,150,46,.13);border-left-color:var(--gold);font-weight:500;}
+.sb-item .ico{font-size:13px;width:16px;text-align:center;flex-shrink:0;}
+.sb-foot{padding:12px 18px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;color:rgba(255,255,255,.2);}
+/* MAIN */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{background:var(--white);border-bottom:1px solid var(--g200);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.topbar-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--navy);}
+.topbar-actions{display:flex;gap:7px;align-items:center;}
+.content{padding:22px 24px;flex:1;}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .12s;font-family:'DM Sans',sans-serif;line-height:1;}
+.btn-primary{background:var(--navy);color:#fff;}.btn-primary:hover{background:var(--navy-l);}
+.btn-gold{background:var(--gold);color:#fff;}.btn-gold:hover{background:var(--gold-l);}
+.btn-outline{background:transparent;color:var(--navy);border:1.5px solid var(--g200);}.btn-outline:hover{border-color:var(--navy);background:var(--g100);}
+.btn-danger{background:var(--red);color:#fff;}.btn-danger:hover{background:#7f1515;}
+.btn-teal{background:var(--teal);color:#fff;}.btn-teal:hover{background:#0e6b62;}
+.btn-green{background:var(--green);color:#fff;}.btn-green:hover{background:#155e30;}
+.btn-sm{padding:5px 10px;font-size:11px;}.btn-xs{padding:3px 8px;font-size:10.5px;}
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.kpi{background:var(--white);border:1px solid var(--g200);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi.c1::after{background:var(--navy);}.kpi.c2::after{background:var(--green);}.kpi.c3::after{background:var(--gold);}.kpi.c4::after{background:var(--red);}.kpi.c5::after{background:var(--teal);}.kpi.c6::after{background:var(--purple);}
+.kpi-lbl{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--g400);font-weight:700;margin-bottom:5px;}
+.kpi-val{font-family:'Playfair Display',serif;font-size:24px;color:var(--navy);line-height:1;}
+.kpi-sub{font-size:10px;color:var(--g400);margin-top:4px;}
+/* PANELS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.panel{background:var(--white);border:1px solid var(--g200);border-radius:10px;padding:18px;overflow:hidden;}
+.panel.wide{grid-column:1/-1;}
+.ptitle{font-family:'Playfair Display',serif;font-size:14px;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.psubt{font-size:10.5px;color:var(--g400);font-family:'DM Sans',sans-serif;font-weight:400;}
+/* BARS */
+.sbar{display:flex;align-items:center;gap:10px;margin-bottom:9px;}.sbar:last-child{margin-bottom:0;}
+.sbar-lbl{font-size:11.5px;color:var(--g800);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sbar-track{flex:1;height:9px;background:var(--g100);border-radius:5px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:5px;transition:width .5s;}
+.sbar-val{font-size:11px;font-weight:700;width:55px;text-align:right;flex-shrink:0;}
+/* TOOLBAR */
+.toolbar{background:var(--white);border:1px solid var(--g200);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:9px;margin-bottom:16px;flex-wrap:wrap;}
+.search-wrap{position:relative;flex:1;min-width:160px;}
+.search-wrap input{width:100%;padding:6px 10px 6px 30px;border:1.5px solid var(--g200);border-radius:6px;font-size:12.5px;font-family:'DM Sans',sans-serif;background:var(--g100);color:var(--g800);outline:none;transition:border-color .14s;}
+.search-wrap input:focus{border-color:var(--gold);background:#fff;}
+.search-ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--g400);font-size:12px;pointer-events:none;}
+.fsel{padding:6px 10px;border:1.5px solid var(--g200);border-radius:6px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--g800);background:var(--g100);cursor:pointer;outline:none;}
+.fsel:focus{border-color:var(--gold);}
+/* CARDS */
+#cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.card{background:var(--white);border:1px solid var(--g200);border-radius:10px;overflow:hidden;transition:box-shadow .14s,transform .14s;cursor:pointer;display:flex;flex-direction:column;}
+.card:hover{box-shadow:0 6px 22px rgba(27,42,74,.09);transform:translateY(-2px);}
+.card-hd{padding:14px 16px 11px;border-bottom:1px solid var(--g200);display:flex;align-items:flex-start;gap:11px;}
+.card-av{width:40px;height:40px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:'Playfair Display',serif;color:#fff;}
+.card-info{flex:1;min-width:0;}
+.card-name{font-weight:600;font-size:13px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-sub{font-size:11px;color:var(--g600);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-badges{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.card-bd{padding:11px 16px;flex:1;font-size:11.5px;color:var(--g600);}
+.card-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;min-width:0;}
+.card-row:last-child{margin-bottom:0;}
+.card-row .cico{font-size:11px;width:14px;text-align:center;flex-shrink:0;color:var(--g400);}
+.card-row a{color:var(--navy);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.card-row a:hover{color:var(--gold);}
+.card-row .nd{color:var(--g300);font-style:italic;font-size:10.5px;}
+.card-ft{padding:8px 16px;background:var(--g100);border-top:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--g400);}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap;}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.b-attorney{background:var(--purple-l);color:var(--purple);}.b-banker{background:var(--blue-l);color:var(--blue);}
+.b-wealth{background:var(--gold-pale);color:#7A5C00;}.b-business{background:var(--navy);color:#fff;border:none;}
+.b-other{background:var(--g100);color:var(--g600);}
+.b-paid{background:var(--green-l);color:var(--green);}.b-overdue{background:var(--red-l);color:var(--red);}
+.b-pending{background:var(--blue-l);color:var(--blue);}.b-partial{background:var(--amber-l);color:var(--amber);}
+.b-draft{background:var(--g100);color:var(--g600);}
+.b-paid .dot{background:var(--green);}.b-overdue .dot{background:var(--red);}.b-pending .dot{background:var(--blue);}.b-partial .dot{background:var(--amber);}.b-draft .dot{background:var(--g400);}
+.cnt-badge{font-size:9px;font-weight:700;padding:1px 6px;border-radius:10px;color:#fff;white-space:nowrap;}
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--g200);border-radius:10px;background:var(--white);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead th{background:var(--navy);color:#fff;padding:9px 13px;text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{background:var(--navy-l);}
+tbody td{padding:9px 13px;border-bottom:1px solid var(--g200);vertical-align:middle;}
+tbody tr:hover{background:var(--gold-pale);cursor:pointer;}
+tbody tr:nth-child(even){background:var(--g100);}
+tbody tr:nth-child(even):hover{background:var(--gold-pale);}
+.mono{font-family:'DM Sans',monospace;font-weight:600;color:var(--navy);font-size:11.5px;}
+.text-right{text-align:right;}
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(17,28,51,.55);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .18s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:660px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22);transform:translateY(14px);transition:transform .18s;}
+.overlay.open .modal{transform:translateY(0);}
+.modal-hd{padding:20px 24px 16px;border-bottom:1px solid var(--g200);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:sticky;top:0;background:#fff;z-index:2;border-radius:14px 14px 0 0;}
+.modal-hd-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--navy);}
+.modal-hd-sub{font-size:12px;color:var(--g600);margin-top:2px;}
+.modal-close{background:var(--g100);border:none;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:15px;color:var(--g600);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.modal-close:hover{background:var(--g200);}
+.modal-body{padding:20px 24px;}
+.modal-foot{padding:12px 24px;border-top:1px solid var(--g200);display:flex;gap:8px;justify-content:flex-end;background:var(--g100);border-radius:0 0 14px 14px;position:sticky;bottom:0;}
+/* FORM */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:4px;}.fg.full{grid-column:1/-1;}
+.flbl{font-size:10px;font-weight:700;color:var(--g600);letter-spacing:.05em;text-transform:uppercase;}
+.finput,.fselect,.ftextarea{padding:7px 10px;border:1.5px solid var(--g200);border-radius:7px;font-size:12.5px;font-family:'DM Sans',sans-serif;color:var(--g800);background:#fff;outline:none;transition:border-color .14s;}
+.finput:focus,.fselect:focus,.ftextarea:focus{border-color:var(--gold);}
+.ftextarea{resize:vertical;min-height:60px;}
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--g200);margin-bottom:16px;}
+.tab{padding:8px 16px;font-size:12.5px;font-weight:500;color:var(--g600);cursor:pointer;border-bottom:2px solid transparent;transition:all .12s;background:none;border-top:none;border-left:none;border-right:none;font-family:'DM Sans',sans-serif;}
+.tab:hover{color:var(--navy);}.tab.active{color:var(--navy);border-bottom-color:var(--gold);font-weight:600;}
+.tpanel{display:none;}.tpanel.active{display:block;}
+/* NOTES LOG */
+.note-item{border:1px solid var(--g200);border-radius:8px;padding:10px 13px;margin-bottom:8px;background:#fff;}
+.note-item:last-child{margin-bottom:0;}
+.note-date{font-size:10px;color:var(--g400);margin-bottom:3px;font-weight:600;}
+.note-text{font-size:12.5px;color:var(--g800);line-height:1.55;white-space:pre-wrap;}
+/* FOLLOW-UP */
+.fu-item{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--g200);border-radius:8px;padding:10px 13px;margin-bottom:8px;background:#fff;}
+.fu-item.overdue{border-color:#FCA5A5;background:var(--red-l);}
+.fu-item.done{opacity:.55;}
+.fu-check{width:16px;height:16px;accent-color:var(--green);margin-top:1px;cursor:pointer;flex-shrink:0;}
+.fu-info{flex:1;min-width:0;}
+.fu-desc{font-size:12.5px;color:var(--g800);font-weight:500;}
+.fu-date{font-size:10.5px;color:var(--g400);margin-top:2px;}
+/* EMAIL LOG */
+.email-item{border:1px solid var(--g200);border-radius:8px;margin-bottom:8px;overflow:hidden;}
+.email-item:last-child{margin-bottom:0;}
+.email-hd{padding:9px 13px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .12s;}
+.email-hd:hover{background:var(--g100);}
+.email-subj{flex:1;font-size:12.5px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.email-date{font-size:10.5px;color:var(--g400);flex-shrink:0;}
+.et{padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:600;flex-shrink:0;}
+.et-sent{background:#E0F2FE;color:#0369A1;}.et-received{background:#F0FDF4;color:#15803D;}.et-call{background:var(--purple-l);color:var(--purple);}.et-meeting{background:var(--amber-l);color:var(--amber);}.et-note{background:var(--gold-pale);color:#7A5C00;}
+.email-body{max-height:0;overflow:hidden;transition:max-height .25s,padding .25s;padding:0 13px;}
+.email-body.open{max-height:400px;padding:0 13px 13px;}
+.email-body-inner{font-size:12.5px;line-height:1.6;background:var(--g100);border:1px solid var(--g200);border-radius:7px;padding:10px 12px;white-space:pre-wrap;}
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--g300);border-radius:12px;padding:36px;text-align:center;background:var(--g100);transition:all .2s;cursor:pointer;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--gold);background:var(--gold-pale);}
+.upload-zone input[type=file]{display:none;}
+/* ATTENTION */
+.attn-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--g200);border-radius:8px;margin-bottom:7px;background:#fff;transition:background .12s;cursor:pointer;}
+.attn-item:hover{background:var(--gold-pale);}
+.attn-item:last-child{margin-bottom:0;}
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-size:12.5px;font-weight:500;z-index:9999;transform:translateY(70px);opacity:0;transition:all .22s;border-left:3px solid var(--gold);}
+.toast.show{transform:translateY(0);opacity:1;}
+.donut-wrap{display:flex;align-items:center;gap:20px;}
+.dl{flex:1;}.dl-item{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:11.5px;}.dl-item:last-child{margin-bottom:0;}
+.dl-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0;}.dl-val{margin-left:auto;font-weight:700;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--g200);border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sb-brand"><div class="sb-wordmark">Garden Advisory</div><div class="sb-tagline">M&A · Los Angeles</div></div>
+  <nav class="sb-nav">
+    <div class="sb-section">Views</div>
+    <div class="sb-item active" onclick="sv(this,'dash')"><span class="ico">📊</span>Dashboard</div>
+    <div class="sb-item" onclick="sv(this,'contacts')"><span class="ico">👤</span>Contacts & Leads</div>
+    <div class="sb-item" onclick="sv(this,'invoices')"><span class="ico">📄</span>Invoices</div>
+    <div class="sb-section">Actions</div>
+    <div class="sb-item" onclick="openContactForm()"><span class="ico">＋</span>Add Contact</div>
+    <div class="sb-item" onclick="openInvForm()"><span class="ico">＋</span>Add Invoice</div>
+    <div class="sb-item" onclick="openUpload()"><span class="ico">📎</span>Upload PDF</div>
+    <div class="sb-item" onclick="exportContactsCSV()"><span class="ico">↓</span>Export Contacts</div>
+    <div class="sb-item" onclick="exportInvCSV()"><span class="ico">↓</span>Export Invoices</div>
+    <div class="sb-section">Integrations</div>
+    <div class="sb-item" onclick="openOutlookSetup()"><span class="ico">📧</span>Outlook Calendar <span id="ol-status-dot" style="width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:auto;flex-shrink:0" title="Not connected"></span></div>
+  </nav>
+  <div class="sb-foot">Garden Advisory © 2026</div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="vtitle">Dashboard</div>
+    <div class="topbar-actions" id="vactions"></div>
+  </div>
+  <!-- DASHBOARD -->
+  <div id="v-dash" class="content">
+    <div class="kpi-row" id="dash-kpis"></div>
+    <div class="pgrid">
+      <div class="panel"><div class="ptitle">Contacts by Type</div><div id="ch-types" class="donut-wrap"></div></div>
+      <div class="panel"><div class="ptitle">Invoice Status</div><div id="ch-invstat" class="donut-wrap"></div></div>
+      <div class="panel"><div class="ptitle">Monthly Revenue <span class="psubt">Last 6 months</span></div><div id="ch-rev"></div></div>
+      <div class="panel"><div class="ptitle">Upcoming Follow-ups</div><div id="dash-fups"></div></div>
+    </div>
+    <div class="panel wide"><div class="ptitle">⚠️ Needs Attention <span class="psubt" id="attn-ct"></span></div><div id="attn-list"></div></div>
+  </div>
+  <!-- CONTACTS -->
+  <div id="v-contacts" class="content" style="display:none">
+    <div class="kpi-row" id="con-kpis"></div>
+    <div class="toolbar">
+      <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="c-srch" placeholder="Search name, company…" oninput="filterContacts()"></div>
+      <select class="fsel" id="c-ftype" onchange="filterContacts()"><option value="">All Types</option><option>Attorney</option><option>Banker</option><option>Wealth Advisor</option><option>Business</option><option>Other</option></select>
+      <span id="c-count" style="font-size:11px;color:var(--g400);white-space:nowrap"></span>
+    </div>
+    <div id="cards-grid"></div>
+  </div>
+  <!-- INVOICES -->
+  <div id="v-invoices" class="content" style="display:none">
+    <div class="kpi-row" id="inv-kpis"></div>
+    <div class="toolbar">
+      <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="i-srch" placeholder="Search invoice #, client…" oninput="filterInv()"></div>
+      <select class="fsel" id="i-fstatus" onchange="filterInv()"><option value="">All Statuses</option><option>Paid</option><option>Partial</option><option>Pending</option><option>Overdue</option><option>Draft</option></select>
+      <span id="i-count" style="font-size:11px;color:var(--g400);white-space:nowrap"></span>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th onclick="invSort('invoiceNumber')">Invoice #</th><th onclick="invSort('clientName')">Client</th><th onclick="invSort('dateSent')">Date Sent</th><th onclick="invSort('dueDate')">Due</th><th onclick="invSort('invoiceAmount')" class="text-right">Amount</th><th class="text-right">Paid</th><th class="text-right">Balance</th><th>Status</th><th>Aging</th></tr></thead><tbody id="inv-tb"></tbody></table></div>
+  </div>
+</div>
+</div>
+
+<!-- CONTACT FORM MODAL -->
+<div class="overlay" id="ov-cform"><div class="modal"><div class="modal-hd"><div><div class="modal-hd-title" id="cf-title">Add Contact</div><div class="modal-hd-sub" id="cf-sub">Fill in contact details</div></div><button class="modal-close" onclick="closeCF()">✕</button></div><div class="modal-body"><div class="fgrid">
+  <div class="fg"><div class="flbl">Name *</div><input class="finput" id="cf-name" placeholder="Full name"></div>
+  <div class="fg"><div class="flbl">Email</div><input class="finput" id="cf-email" type="email" placeholder="name@company.com"></div>
+  <div class="fg"><div class="flbl">Company</div><input class="finput" id="cf-company" placeholder="Firm name"></div>
+  <div class="fg"><div class="flbl">Role</div><input class="finput" id="cf-role" placeholder="Managing Partner"></div>
+  <div class="fg"><div class="flbl">LinkedIn</div><input class="finput" id="cf-linkedin" placeholder="linkedin.com/in/name"></div>
+  <div class="fg"><div class="flbl">Phone Number</div><input class="finput" id="cf-phone" placeholder="(310) 555-0100"></div>
+  <div class="fg full"><div class="flbl">Contact Type *</div><select class="fselect" id="cf-type"><option>Attorney</option><option>Banker</option><option>Wealth Advisor</option><option>Business</option><option>Other</option></select></div>
+</div></div><div class="modal-foot"><button class="btn btn-danger btn-sm" id="cf-del" style="margin-right:auto;display:none">Delete</button><button class="btn btn-outline" onclick="closeCF()">Cancel</button><button class="btn btn-primary" onclick="saveCF()">Save Contact</button></div></div></div>
+
+<!-- CONTACT DETAIL MODAL -->
+<div class="overlay" id="ov-cdet"><div class="modal" style="max-width:720px"><div class="modal-hd"><div><div class="modal-hd-title" id="cd-name">—</div><div class="modal-hd-sub" id="cd-sub">—</div></div><button class="modal-close" onclick="closeCD()">✕</button></div><div class="modal-body" style="padding-top:0">
+  <div class="tabs"><button class="tab active" onclick="cdTab(this,'profile')">Profile</button><button class="tab" onclick="cdTab(this,'notes')">📝 Notes <span id="cd-ncnt" class="cnt-badge" style="background:var(--gold)">0</span></button><button class="tab" onclick="cdTab(this,'followups')">📅 Follow-ups <span id="cd-fcnt" class="cnt-badge" style="background:var(--teal)">0</span></button><button class="tab" onclick="cdTab(this,'emails')">📧 Emails <span id="cd-ecnt" class="cnt-badge" style="background:var(--blue)">0</span></button></div>
+  <div id="cdp-profile" class="tpanel active"></div>
+  <div id="cdp-notes" class="tpanel"></div>
+  <div id="cdp-followups" class="tpanel"></div>
+  <div id="cdp-emails" class="tpanel"></div>
+</div><div class="modal-foot"><button class="btn btn-outline" onclick="closeCD()">Close</button><button class="btn btn-teal btn-sm" id="cd-compose">✉ Compose Email</button><button class="btn btn-primary" id="cd-edit">Edit</button></div></div></div>
+
+<!-- INVOICE FORM MODAL -->
+<div class="overlay" id="ov-iform"><div class="modal"><div class="modal-hd"><div><div class="modal-hd-title" id="if-title">Add Invoice</div><div class="modal-hd-sub" id="if-sub"></div></div><button class="modal-close" onclick="closeIF()">✕</button></div><div class="modal-body"><div class="fgrid">
+  <div class="fg"><div class="flbl">Invoice Number *</div><input class="finput" id="if-num" placeholder="GA-2026-001"></div>
+  <div class="fg"><div class="flbl">Client Name *</div><input class="finput" id="if-client" placeholder="Acme Corp"></div>
+  <div class="fg"><div class="flbl">Date Sent</div><input class="finput" id="if-sent" type="date"></div>
+  <div class="fg"><div class="flbl">Due Date</div><input class="finput" id="if-due" type="date"></div>
+  <div class="fg"><div class="flbl">Invoice Amount ($) *</div><input class="finput" id="if-amount" type="number" step="0.01"></div>
+  <div class="fg"><div class="flbl">Amount Paid ($)</div><input class="finput" id="if-paid" type="number" step="0.01" value="0"></div>
+  <div class="fg"><div class="flbl">Date Paid</div><input class="finput" id="if-datepaid" type="date"></div>
+  <div class="fg full"><div class="flbl">Notes</div><textarea class="ftextarea" id="if-notes"></textarea></div>
+</div></div><div class="modal-foot"><button class="btn btn-danger btn-sm" id="if-del" style="margin-right:auto;display:none">Delete</button><button class="btn btn-outline" onclick="closeIF()">Cancel</button><button class="btn btn-primary" onclick="saveIF()">Save Invoice</button></div></div></div>
+
+<!-- INVOICE DETAIL MODAL -->
+<div class="overlay" id="ov-idet"><div class="modal" style="max-width:560px"><div class="modal-hd"><div><div class="modal-hd-title" id="id-title">—</div><div class="modal-hd-sub" id="id-sub">—</div></div><button class="modal-close" onclick="closeID()">✕</button></div><div class="modal-body" id="id-body"></div><div class="modal-foot"><button class="btn btn-danger btn-sm" id="id-del" style="margin-right:auto">Delete</button><button class="btn btn-outline" onclick="closeID()">Close</button><button class="btn btn-green btn-sm" id="id-pay">💰 Record Payment</button><button class="btn btn-primary" id="id-edit">Edit</button></div></div></div>
+
+<!-- PAYMENT MODAL -->
+<div class="overlay" id="ov-pay"><div class="modal" style="max-width:400px"><div class="modal-hd"><div><div class="modal-hd-title">Record Payment</div><div class="modal-hd-sub" id="pay-sub">—</div></div><button class="modal-close" onclick="closePay()">✕</button></div><div class="modal-body"><div class="fgrid">
+  <div class="fg"><div class="flbl">Amount ($)</div><input class="finput" id="p-amt" type="number" step="0.01"></div>
+  <div class="fg"><div class="flbl">Date Paid</div><input class="finput" id="p-date" type="date"></div>
+  <div class="fg full"><div class="flbl">Note</div><input class="finput" id="p-note" placeholder="Check #, wire ref…"></div>
+</div></div><div class="modal-foot"><button class="btn btn-outline" onclick="closePay()">Cancel</button><button class="btn btn-green" onclick="savePay()">Apply Payment</button></div></div></div>
+
+<!-- PDF UPLOAD MODAL -->
+<div class="overlay" id="ov-upload"><div class="modal" style="max-width:680px"><div class="modal-hd"><div><div class="modal-hd-title">Upload Invoice PDF</div><div class="modal-hd-sub">Auto-extract invoice data from a PDF</div></div><button class="modal-close" onclick="closeUpload()">✕</button></div><div class="modal-body">
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('pdf-file').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+    <input type="file" id="pdf-file" accept=".pdf" onchange="handlePDF(this.files[0])">
+    <div style="font-size:36px;margin-bottom:8px">📎</div>
+    <div style="font-size:13px;color:var(--g600);margin-bottom:3px">Click or drag a PDF invoice here</div>
+    <div style="font-size:11px;color:var(--g400)">Fields will be auto-extracted for review</div>
+  </div>
+  <div id="pdf-status" style="margin-top:8px;font-size:12px;color:var(--teal);display:none"></div>
+  <div id="ef-panel" style="margin-top:14px;padding:14px;background:var(--green-l);border:1px solid #A7F3D0;border-radius:10px;display:none">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green);margin-bottom:10px">✅ Review Extracted Fields</div>
+    <div class="fgrid">
+      <div class="fg"><div class="flbl">Invoice Number</div><input class="finput" id="u-num"></div>
+      <div class="fg"><div class="flbl">Client</div><input class="finput" id="u-client"></div>
+      <div class="fg"><div class="flbl">Date Sent</div><input class="finput" id="u-sent" type="date"></div>
+      <div class="fg"><div class="flbl">Due Date</div><input class="finput" id="u-due" type="date"></div>
+      <div class="fg"><div class="flbl">Amount ($)</div><input class="finput" id="u-amt" type="number" step="0.01"></div>
+      <div class="fg"><div class="flbl">Amount Paid ($)</div><input class="finput" id="u-paid" type="number" step="0.01" value="0"></div>
+      <div class="fg full"><div class="flbl">Notes</div><textarea class="ftextarea" id="u-notes"></textarea></div>
+    </div>
+  </div>
+</div><div class="modal-foot"><button class="btn btn-outline" onclick="closeUpload()">Cancel</button><button class="btn btn-green" id="u-save" onclick="saveUpload()" disabled>Save Invoice</button></div></div></div>
+
+<!-- OUTLOOK SETUP MODAL -->
+<div class="overlay" id="ov-outlook"><div class="modal" style="max-width:620px"><div class="modal-hd"><div><div class="modal-hd-title">📧 Outlook Calendar Integration</div><div class="modal-hd-sub">Connect your personal Microsoft account to create calendar events directly</div></div><button class="modal-close" onclick="closeOL()">✕</button></div><div class="modal-body">
+  <div id="ol-connected" style="display:none;background:var(--green-l);border:1px solid #A7F3D0;border-radius:10px;padding:14px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:16px">✅</span><span style="font-size:13px;font-weight:600;color:var(--green)">Connected to Outlook</span></div>
+    <div style="font-size:12px;color:var(--g600)" id="ol-user-info"></div>
+    <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="disconnectOutlook()">Disconnect</button>
+  </div>
+  <div id="ol-setup-panel">
+    <div style="background:var(--blue-l);border:1px solid #BFDBFE;border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);margin-bottom:6px">How It Works</div>
+      <div style="font-size:12.5px;color:var(--g800);line-height:1.6">When you schedule a follow-up for a contact, it will automatically create a calendar event in your Outlook calendar — no .ics file downloads needed. You'll get reminders just like any other calendar event.</div>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-size:14px;color:var(--navy);margin-bottom:12px">One-Time Setup (5 minutes)</div>
+    <div style="margin-bottom:14px">
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><div style="width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div><div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:2px">Register an Azure App</div><div style="font-size:12px;color:var(--g600);line-height:1.5">Go to <a href="https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" style="color:var(--blue)">Azure App Registrations</a> → <strong>New Registration</strong>. Name it "Garden Advisory Dashboard". Under <strong>Supported account types</strong>, select <strong>"Personal Microsoft accounts only"</strong>.</div></div></div>
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><div style="width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div><div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:2px">Set Redirect URI</div><div style="font-size:12px;color:var(--g600);line-height:1.5">Under <strong>Redirect URI</strong>, select <strong>"Single-page application (SPA)"</strong> and paste the URL where this dashboard is hosted. If running locally, use: <code style="background:var(--g100);padding:1px 5px;border-radius:3px;font-size:11px">${window.location.origin}${window.location.pathname}</code></div></div></div>
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><div style="width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div><div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:2px">Copy Your Client ID</div><div style="font-size:12px;color:var(--g600);line-height:1.5">In the app's <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong> and paste it below.</div></div></div>
+    </div>
+    <div class="fg" style="margin-bottom:14px"><div class="flbl">Application (Client) ID</div><input class="finput" id="ol-client-id" placeholder="e.g. 12345678-abcd-efgh-ijkl-123456789012" style="font-family:monospace;font-size:12px"></div>
+    <button class="btn btn-primary" onclick="connectOutlook()" id="ol-connect-btn">🔗 Connect to Outlook</button>
+    <div id="ol-error" style="margin-top:8px;font-size:12px;color:var(--red);display:none"></div>
+  </div>
+</div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Setup ───────────────────────────────────────────────────────────────────
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const TODAY=new Date().toISOString().split('T')[0];
+const TYPE_COLORS={Attorney:'#4C1D95',Banker:'#1E3A8A','Wealth Advisor':'#B8962E',Business:'#1B2A4A',Other:'#6B6357'};
+const TYPE_BG={Attorney:'b-attorney',Banker:'b-banker','Wealth Advisor':'b-wealth',Business:'b-business',Other:'b-other'};
+const ET_LBL={sent:'📤 Sent',received:'📥 Received',call:'📞 Call',meeting:'🤝 Meeting',note:'📝 Note'};
+const ET_CSS={sent:'et-sent',received:'et-received',call:'et-call',meeting:'et-meeting',note:'et-note'};
+
+// ── Seed Data ───────────────────────────────────────────────────────────────
+const C_SEED=[
+  {id:1,name:'Alex Gelman',email:'alex@heritagepoint.com',company:'Heritage Point Partners',role:'Founder & Managing Partner',linkedin:'linkedin.com/in/alexgelman',phone:'(310) 555-0101',contactType:'Business',notes:[{date:'2025-10-01',text:'Sourced via Axial. Ex-KKR/McKinsey, 4 closed deals. Top Tier 1 target.'}],followUps:[{date:'2026-03-10',time:'10:00',desc:'Intro call — discuss Q2 pipeline',done:false}],emails:[{type:'sent',date:'2025-11-15',subject:'Introduction — Garden Advisory',body:'Hi Alex, reaching out to introduce Garden Advisory. We focus on LMM M&A in LA…'},{type:'received',date:'2025-11-18',subject:'Re: Introduction — Garden Advisory',body:'Thanks for reaching out. Would love to connect — how about next week?'}]},
+  {id:2,name:'Roman Zelinsky',email:'roman@paradigmequity.com',company:'Paradigm Equity Partners',role:'Managing Partner',linkedin:'linkedin.com/in/romanzelinsky',phone:'',contactType:'Business',notes:[{date:'2025-11-01',text:'Verified E&R Industrial close (Dec 2023). Strong industrials focus.'}],followUps:[],emails:[]},
+  {id:3,name:'Sarah Williams',email:'swilliams@stubbsalderton.com',company:'Stubbs Alderton & Markiles',role:'M&A Partner',linkedin:'linkedin.com/in/sarahwilliams',phone:'(818) 444-4500',contactType:'Attorney',notes:[{date:'2025-12-05',text:'Met at ACG LA. Strong LMM M&A practice. Sees sellers early.'}],followUps:[{date:'2026-03-07',time:'14:00',desc:'Coffee meeting — discuss referral pipeline',done:false}],emails:[]},
+  {id:4,name:'Michael Chen',email:'mchen@ppbi.com',company:'Pacific Premier Bank',role:'VP, SBA Lending',linkedin:'linkedin.com/in/michaelchen',phone:'(213) 555-0200',contactType:'Banker',notes:[{date:'2026-01-10',text:'LA-headquartered SBA preferred lender. Large LMM book.'}],followUps:[],emails:[]},
+  {id:5,name:'Lisa Park',email:'lpark@rsmus.com',company:'RSM US LLP',role:'Director, Transaction Advisory',linkedin:'linkedin.com/in/lisapark',phone:'(310) 555-0300',contactType:'Wealth Advisor',notes:[{date:'2026-01-20',text:'QoE team sees sellers pre-process. Good cross-referral potential.'}],followUps:[{date:'2026-03-15',time:'11:00',desc:'QoE cross-referral discussion call',done:false}],emails:[]},
+  {id:6,name:'James Rodriguez',email:'jrodriguez@buchalter.com',company:'Buchalter',role:'M&A Partner',linkedin:'linkedin.com/in/jamesrodriguez',phone:'(310) 227-3500',contactType:'Attorney',notes:[],followUps:[],emails:[]},
+  {id:7,name:'Robert Kim',email:'rkim@hcvt.com',company:'Holthouse Carlin & Van Trigt',role:'Transaction Services Partner',linkedin:'linkedin.com/in/robertkim',phone:'(310) 820-4200',contactType:'Business',notes:[{date:'2026-02-01',text:'Largest independent CPA in LA. Sees seller clients before process.'}],followUps:[{date:'2026-04-01',time:'09:30',desc:'Quarterly check-in call',done:false}],emails:[]},
+  {id:8,name:'Maria Santos',email:'msantos@liveoakbank.com',company:'Live Oak Bank',role:'SBA Deal Officer',linkedin:'linkedin.com/in/mariasantos',phone:'(910) 202-0346',contactType:'Banker',notes:[{date:'2026-02-10',text:'Largest SBA lender by volume. Sponsors who bank here are serious closers.'}],followUps:[],emails:[]},
+];
+const I_SEED=[
+  {id:1,invoiceNumber:'GA-2025-001',clientName:'Heritage Point Partners',dateSent:'2025-10-15',dueDate:'2025-11-14',datePaid:'2025-11-10',invoiceAmount:25000,amountPaid:25000,notes:'M&A advisory retainer — Q4 2025'},
+  {id:2,invoiceNumber:'GA-2025-002',clientName:'Paradigm Equity Partners',dateSent:'2025-11-01',dueDate:'2025-12-01',datePaid:'2025-11-28',invoiceAmount:15000,amountPaid:15000,notes:'Deal sourcing fee'},
+  {id:3,invoiceNumber:'GA-2025-003',clientName:'Beverly Capital',dateSent:'2025-12-01',dueDate:'2025-12-31',datePaid:'',invoiceAmount:50000,amountPaid:25000,notes:'Success fee — partial payment'},
+  {id:4,invoiceNumber:'GA-2026-001',clientName:'Hyperion Capital Partners',dateSent:'2026-01-15',dueDate:'2026-02-14',datePaid:'2026-02-10',invoiceAmount:35000,amountPaid:35000,notes:'Advisory retainer — Q1 2026'},
+  {id:5,invoiceNumber:'GA-2026-002',clientName:'East Los Capital',dateSent:'2026-02-01',dueDate:'2026-03-03',datePaid:'',invoiceAmount:20000,amountPaid:0,notes:'Due diligence support'},
+  {id:6,invoiceNumber:'GA-2026-003',clientName:'Third Harbor Holdings',dateSent:'2026-02-15',dueDate:'2026-03-17',datePaid:'',invoiceAmount:45000,amountPaid:0,notes:'Transaction advisory fee'},
+  {id:7,invoiceNumber:'GA-2026-004',clientName:'Heritage Point Partners',dateSent:'2026-01-01',dueDate:'2026-01-31',datePaid:'2026-01-25',invoiceAmount:25000,amountPaid:25000,notes:'Advisory retainer — Jan 2026'},
+  {id:8,invoiceNumber:'GA-2026-005',clientName:'Fusion Capital Partners',dateSent:'2026-03-01',dueDate:'2026-03-31',datePaid:'',invoiceAmount:18000,amountPaid:0,notes:'Market analysis report'},
+  {id:9,invoiceNumber:'GA-2026-006',clientName:'Paradigm Equity Partners',dateSent:'2026-03-01',dueDate:'2026-04-15',datePaid:'',invoiceAmount:30000,amountPaid:0,notes:'Q2 retainer'},
+  {id:10,invoiceNumber:'GA-2025-004',clientName:'Buchalter LLP',dateSent:'2025-09-15',dueDate:'2025-10-15',datePaid:'2025-10-12',invoiceAmount:12000,amountPaid:12000,notes:'Legal coordination fee'},
+];
+
+let contacts=[],invoices=[],cFiltered=[],iFiltered=[],cfEditId=null,ifEditId=null,curDetC=null,curDetI=null,payId=null,iSortF='dateSent',iSortA=false;
+const _s={};const ls={get:k=>{try{return localStorage.getItem(k)}catch{return _s[k]||null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}_s[k]=v}};
+function loadData(){try{let d=ls.get('ga_con_v3');contacts=d?JSON.parse(d):JSON.parse(JSON.stringify(C_SEED));if(!d)saveC();d=ls.get('ga_inv_v3');invoices=d?JSON.parse(d):JSON.parse(JSON.stringify(I_SEED));if(!d)saveI();}catch{contacts=JSON.parse(JSON.stringify(C_SEED));invoices=JSON.parse(JSON.stringify(I_SEED));}}
+function saveC(){ls.set('ga_con_v3',JSON.stringify(contacts))}
+function saveI(){ls.set('ga_inv_v3',JSON.stringify(invoices))}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function fmtM(n){return'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function fmtMK(n){return n>=1000?'$'+(n/1000).toFixed(n%1000===0?0:1)+'k':'$'+n}
+function daysB(a,b){if(!a||!b)return null;return Math.round((new Date(b)-new Date(a))/864e5)}
+function invStatus(i){if(i.amountPaid>=i.invoiceAmount&&i.invoiceAmount>0)return'Paid';if(!i.dateSent)return'Draft';if(i.dueDate&&i.dueDate<TODAY&&i.amountPaid<i.invoiceAmount)return'Overdue';if(i.amountPaid>0&&i.amountPaid<i.invoiceAmount)return'Partial';return'Pending';}
+function sBadge(s){const m={Paid:'b-paid',Overdue:'b-overdue',Pending:'b-pending',Partial:'b-partial',Draft:'b-draft'};return`<span class="badge ${m[s]||'b-draft'}"><span class="dot"></span>${s}</span>`}
+function tBadge(t){return`<span class="badge ${TYPE_BG[t]||'b-other'}">${t}</span>`}
+function initials(name){return(name||'?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+
+// ── View Switching ──────────────────────────────────────────────────────────
+function sv(el,view){
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));el.classList.add('active');
+  ['dash','contacts','invoices'].forEach(v=>document.getElementById('v-'+v).style.display=v===view?'block':'none');
+  const titles={dash:'Dashboard',contacts:'Contacts & Leads',invoices:'Invoices'};
+  document.getElementById('vtitle').textContent=titles[view];
+  const acts={dash:'',contacts:'<button class="btn btn-gold btn-sm" onclick="openContactForm()">+ Add Contact</button>',invoices:'<button class="btn btn-teal btn-sm" onclick="openUpload()">📎 Upload PDF</button><button class="btn btn-gold btn-sm" onclick="openInvForm()">+ New Invoice</button>'};
+  document.getElementById('vactions').innerHTML=acts[view];
+  if(view==='dash')renderDash();else if(view==='contacts')filterContacts();else filterInv();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CONTACTS
+// ══════════════════════════════════════════════════════════════════════════════
+function filterContacts(){
+  const q=(document.getElementById('c-srch').value||'').toLowerCase();
+  const t=document.getElementById('c-ftype').value;
+  cFiltered=contacts.filter(c=>{
+    if(q&&![c.name,c.company,c.role,c.email].join(' ').toLowerCase().includes(q))return false;
+    if(t&&c.contactType!==t)return false;
+    return true;
+  });
+  document.getElementById('c-count').textContent=`${cFiltered.length} of ${contacts.length}`;
+  renderConKPIs();renderCards();
+}
+function renderConKPIs(){
+  const tc={};contacts.forEach(c=>tc[c.contactType]=(tc[c.contactType]||0)+1);
+  const fuDue=contacts.reduce((s,c)=>s+(c.followUps||[]).filter(f=>!f.done&&f.date<=TODAY).length,0);
+  document.getElementById('con-kpis').innerHTML=`
+    <div class="kpi c1"><div class="kpi-lbl">Total</div><div class="kpi-val">${contacts.length}</div><div class="kpi-sub">All contacts</div></div>
+    <div class="kpi c5"><div class="kpi-lbl">Attorneys</div><div class="kpi-val">${tc.Attorney||0}</div><div class="kpi-sub">Legal</div></div>
+    <div class="kpi c2"><div class="kpi-lbl">Bankers</div><div class="kpi-val">${tc.Banker||0}</div><div class="kpi-sub">Lending</div></div>
+    <div class="kpi c3"><div class="kpi-lbl">Advisors</div><div class="kpi-val">${(tc['Wealth Advisor']||0)+(tc.Business||0)}</div><div class="kpi-sub">Advisory + Business</div></div>
+    <div class="kpi c4"><div class="kpi-lbl">Follow-ups Due</div><div class="kpi-val">${fuDue}</div><div class="kpi-sub">Today or overdue</div></div>`;
+}
+function renderCards(){
+  const g=document.getElementById('cards-grid');
+  if(!cFiltered.length){g.innerHTML='<div style="text-align:center;padding:40px;color:var(--g400);grid-column:1/-1">No contacts match your filters.</div>';return;}
+  g.innerHTML=cFiltered.map(c=>{
+    const color=TYPE_COLORS[c.contactType]||'#6B6357';
+    const nc=(c.notes||[]).length,ec=(c.emails||[]).length;
+    const nextFU=(c.followUps||[]).filter(f=>!f.done).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    return`<div class="card" onclick="openCD(${c.id})">
+      <div class="card-hd"><div class="card-av" style="background:${color}">${initials(c.name)}</div><div class="card-info"><div class="card-name">${c.name}</div><div class="card-sub">${c.company||''}${c.role?' · '+c.role:''}</div><div class="card-badges">${tBadge(c.contactType)}</div></div></div>
+      <div class="card-bd">
+        <div class="card-row"><span class="cico">✉</span>${c.email?`<a href="mailto:${c.email}" onclick="event.stopPropagation()">${c.email}</a>`:'<span class="nd">No email</span>'}</div>
+        <div class="card-row"><span class="cico">📞</span>${c.phone?`<a href="tel:${c.phone}" onclick="event.stopPropagation()">${c.phone}</a>`:'<span class="nd">No phone</span>'}</div>
+        <div class="card-row"><span class="cico" style="font-weight:800;color:#0A66C2;font-size:10px">in</span>${c.linkedin?`<a href="https://${c.linkedin.replace(/^https?:\/\//,'')}" target="_blank" onclick="event.stopPropagation()">Profile →</a>`:'<span class="nd">No LinkedIn</span>'}</div>
+      </div>
+      <div class="card-ft">
+        <div style="display:flex;gap:4px">${nc?`<span class="cnt-badge" style="background:var(--gold)" title="${nc} notes">📝 ${nc}</span>`:''}${ec?`<span class="cnt-badge" style="background:var(--blue)" title="${ec} emails">📧 ${ec}</span>`:''}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nextFU?`<span style="color:${nextFU.date<TODAY?'var(--red)':'var(--teal)'}">📅 ${nextFU.date}</span>`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Contact Form ────────────────────────────────────────────────────────────
+function openContactForm(id){
+  cfEditId=id||null;
+  const c=id?contacts.find(x=>x.id===id):null;
+  document.getElementById('cf-title').textContent=c?'Edit Contact':'Add Contact';
+  document.getElementById('cf-sub').textContent=c?c.name:'Fill in contact details';
+  document.getElementById('cf-name').value=c?c.name:'';
+  document.getElementById('cf-email').value=c?c.email:'';
+  document.getElementById('cf-company').value=c?c.company:'';
+  document.getElementById('cf-role').value=c?c.role:'';
+  document.getElementById('cf-linkedin').value=c?c.linkedin:'';
+  document.getElementById('cf-phone').value=c?c.phone:'';
+  document.getElementById('cf-type').value=c?c.contactType:'Business';
+  document.getElementById('cf-del').style.display=c?'inline-flex':'none';
+  document.getElementById('cf-del').onclick=()=>{if(confirm('Delete this contact?')){contacts=contacts.filter(x=>x.id!==cfEditId);saveC();closeCF();refresh();toast('Contact deleted')}};
+  document.getElementById('ov-cform').classList.add('open');
+}
+function closeCF(){document.getElementById('ov-cform').classList.remove('open')}
+function saveCF(){
+  const name=document.getElementById('cf-name').value.trim();
+  if(!name){toast('Name is required');return;}
+  const data={name,email:document.getElementById('cf-email').value.trim(),company:document.getElementById('cf-company').value.trim(),role:document.getElementById('cf-role').value.trim(),linkedin:document.getElementById('cf-linkedin').value.trim(),phone:document.getElementById('cf-phone').value.trim(),contactType:document.getElementById('cf-type').value};
+  if(cfEditId){const idx=contacts.findIndex(x=>x.id===cfEditId);if(idx>=0)contacts[idx]={...contacts[idx],...data};toast('Contact updated ✓');}
+  else{const nid=Math.max(0,...contacts.map(x=>x.id))+1;contacts.push({id:nid,...data,notes:[],followUps:[],emails:[]});toast('Contact added ✓');}
+  saveC();closeCF();refresh();
+}
+
+// ── Contact Detail ──────────────────────────────────────────────────────────
+function openCD(id){
+  const c=contacts.find(x=>x.id===id);if(!c)return;curDetC=id;
+  document.getElementById('cd-name').textContent=c.name;
+  document.getElementById('cd-sub').innerHTML=`${c.company||''} ${tBadge(c.contactType)}`;
+  document.getElementById('cd-ncnt').textContent=(c.notes||[]).length;
+  document.getElementById('cd-fcnt').textContent=(c.followUps||[]).length;
+  document.getElementById('cd-ecnt').textContent=(c.emails||[]).length;
+  // Profile tab
+  const row=(l,v)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g400);min-width:90px;padding-top:1px">${l}</span><span style="font-size:12.5px">${v}</span></div>`;
+  document.getElementById('cdp-profile').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 20px">
+      ${row('Name',c.name)}${row('Type',tBadge(c.contactType))}
+      ${row('Email',c.email?`<a href="mailto:${c.email}" style="color:var(--navy)">${c.email}</a>`:'—')}
+      ${row('Phone',c.phone?`<a href="tel:${c.phone}" style="color:var(--navy)">${c.phone}</a>`:'—')}
+      ${row('Company',c.company||'—')}${row('Role',c.role||'—')}
+      ${row('LinkedIn',c.linkedin?`<a href="https://${c.linkedin.replace(/^https?:\/\//,'')}" target="_blank" style="color:var(--navy)">View Profile →</a>`:'—')}
+    </div>`;
+  // Notes tab
+  renderNotesTab(c);
+  // Follow-ups tab
+  renderFUTab(c);
+  // Emails tab
+  renderEmailsTab(c);
+  // Reset to profile tab
+  document.querySelectorAll('#ov-cdet .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#ov-cdet .tpanel').forEach(p=>p.classList.remove('active'));
+  document.querySelector('#ov-cdet .tab').classList.add('active');
+  document.getElementById('cdp-profile').classList.add('active');
+  document.getElementById('cd-edit').onclick=()=>{closeCD();openContactForm(id)};
+  document.getElementById('cd-compose').onclick=()=>{if(c.email)window.open(`mailto:${c.email}?subject=Garden Advisory — Follow Up`);else toast('No email on file')};
+  document.getElementById('ov-cdet').classList.add('open');
+}
+function closeCD(){document.getElementById('ov-cdet').classList.remove('open');curDetC=null}
+function cdTab(el,tab){document.querySelectorAll('#ov-cdet .tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('#ov-cdet .tpanel').forEach(p=>p.classList.remove('active'));el.classList.add('active');document.getElementById('cdp-'+tab).classList.add('active')}
+
+// ── Notes Tab ───────────────────────────────────────────────────────────────
+function renderNotesTab(c){
+  const notes=c.notes||[];
+  document.getElementById('cdp-notes').innerHTML=`
+    <div style="margin-bottom:14px;padding:12px;background:var(--g100);border:1px solid var(--g200);border-radius:8px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g400);margin-bottom:6px">Add Note</div>
+      <textarea class="ftextarea" id="nn-text" placeholder="Type a note…" style="min-height:50px;margin-bottom:8px"></textarea>
+      <button class="btn btn-primary btn-sm" onclick="addNote(${c.id})">Save Note</button>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px">${notes.length} note${notes.length!==1?'s':''}</div>
+    ${notes.length?notes.map((n,i)=>`<div class="note-item"><div class="note-date">${n.date} <button class="btn btn-xs btn-outline" style="float:right;font-size:9px;padding:1px 6px" onclick="delNote(${c.id},${i})">×</button></div><div class="note-text">${n.text}</div></div>`).join(''):'<div style="color:var(--g400);font-size:12px;text-align:center;padding:16px">No notes yet.</div>'}`;
+}
+function addNote(cid){
+  const c=contacts.find(x=>x.id===cid);if(!c)return;
+  const text=document.getElementById('nn-text').value.trim();if(!text){toast('Enter a note');return;}
+  if(!c.notes)c.notes=[];
+  c.notes.unshift({date:TODAY,text});
+  saveC();renderNotesTab(c);document.getElementById('cd-ncnt').textContent=c.notes.length;toast('Note added ✓');
+}
+function delNote(cid,idx){
+  const c=contacts.find(x=>x.id===cid);if(!c)return;
+  c.notes.splice(idx,1);saveC();renderNotesTab(c);document.getElementById('cd-ncnt').textContent=(c.notes||[]).length;
+}
+
+// ── Follow-ups Tab ──────────────────────────────────────────────────────────
+function renderFUTab(c){
+  const fups=(c.followUps||[]).sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('cdp-followups').innerHTML=`
+    <div style="margin-bottom:14px;padding:12px;background:var(--g100);border:1px solid var(--g200);border-radius:8px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g400);margin-bottom:6px">Schedule Follow-up</div>
+      <div class="fgrid" style="margin-bottom:8px">
+        <div class="fg"><div class="flbl">Date</div><input class="finput" id="fu-date" type="date" value="${TODAY}"></div>
+        <div class="fg"><div class="flbl">Time</div><input class="finput" id="fu-time" type="time" value="10:00"></div>
+        <div class="fg full"><div class="flbl">Description</div><input class="finput" id="fu-desc" placeholder="Call to discuss Q2 pipeline…"></div>
+      </div>
+      <button class="btn btn-teal btn-sm" onclick="addFU(${c.id})">${olConnected()?'📅 Schedule & Add to Outlook Calendar':'📅 Schedule & Download Calendar Invite'}</button>
+      ${olConnected()?'<span style="font-size:10px;color:var(--green);margin-left:6px">✅ Outlook connected</span>':'<span style="font-size:10px;color:var(--g400);margin-left:6px"><a href="#" onclick="event.preventDefault();openOutlookSetup()" style="color:var(--gold)">Connect Outlook →</a></span>'}
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px">${fups.length} follow-up${fups.length!==1?'s':''}</div>
+    ${fups.length?fups.map((f,i)=>`<div class="fu-item${f.done?' done':(!f.done&&f.date<TODAY?' overdue':'')}">
+      <input type="checkbox" class="fu-check" ${f.done?'checked':''} onchange="toggleFU(${c.id},${i},this.checked)">
+      <div class="fu-info"><div class="fu-desc">${f.desc}</div><div class="fu-date">${f.date} at ${f.time||'TBD'}${!f.done&&f.date<TODAY?' · <span style="color:var(--red);font-weight:600">OVERDUE</span>':''}</div></div>
+      <button class="btn btn-xs btn-outline" onclick="dlICS(${c.id},${i})" title="Download calendar invite">📅</button>
+      <button class="btn btn-xs btn-outline" onclick="delFU(${c.id},${i})" title="Delete">×</button>
+    </div>`).join(''):'<div style="color:var(--g400);font-size:12px;text-align:center;padding:16px">No follow-ups scheduled.</div>'}`;
+}
+async function addFU(cid){
+  const c=contacts.find(x=>x.id===cid);if(!c)return;
+  const date=document.getElementById('fu-date').value;
+  const time=document.getElementById('fu-time').value;
+  const desc=document.getElementById('fu-desc').value.trim();
+  if(!date||!desc){toast('Date and description required');return;}
+  if(!c.followUps)c.followUps=[];
+  c.followUps.push({date,time,desc,done:false});
+  saveC();renderFUTab(c);document.getElementById('cd-fcnt').textContent=c.followUps.length;
+  // If Outlook connected → create calendar event via Graph API
+  if(olConnected()){
+    try{
+      await createOutlookEvent({date,time,desc},c);
+      toast('Follow-up scheduled — added to Outlook calendar ✓');
+    }catch(err){
+      console.error('Outlook event creation failed:',err);
+      downloadICS({date,time,desc},c);
+      toast('Outlook failed — .ics downloaded as fallback');
+    }
+  }else{
+    downloadICS({date,time,desc},c);
+    toast('Follow-up scheduled — calendar invite downloaded ✓');
+  }
+}
+function toggleFU(cid,idx,done){const c=contacts.find(x=>x.id===cid);if(!c)return;c.followUps[idx].done=done;saveC();renderFUTab(c)}
+function delFU(cid,idx){const c=contacts.find(x=>x.id===cid);if(!c)return;c.followUps.splice(idx,1);saveC();renderFUTab(c);document.getElementById('cd-fcnt').textContent=(c.followUps||[]).length}
+function dlICS(cid,idx){const c=contacts.find(x=>x.id===cid);if(!c)return;downloadICS(c.followUps[idx],c)}
+
+function downloadICS(fu,contact){
+  const pad=n=>String(n).padStart(2,'0');
+  const fDT=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const start=new Date(`${fu.date}T${fu.time||'09:00'}:00`);
+  const end=new Date(start.getTime()+30*60000);
+  const uid=`ga-${Date.now()}-${Math.random().toString(36).slice(2,8)}@gardenadvisory`;
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Garden Advisory//Dashboard//EN\r\nBEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:${fDT(start)}\r\nDTEND:${fDT(end)}\r\nSUMMARY:Follow up: ${contact.name} (${contact.company||''})\r\nDESCRIPTION:${fu.desc.replace(/\n/g,'\\n')}\\n\\nContact: ${contact.email||''}\\nPhone: ${contact.phone||''}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download=`followup_${contact.name.replace(/\s+/g,'_')}_${fu.date}.ics`;
+  a.click();
+}
+
+// ── Emails Tab ──────────────────────────────────────────────────────────────
+function renderEmailsTab(c){
+  const emails=c.emails||[];
+  document.getElementById('cdp-emails').innerHTML=`
+    <div style="margin-bottom:14px;padding:12px;background:var(--g100);border:1px solid var(--g200);border-radius:8px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g400);margin-bottom:6px">Log Communication</div>
+      <div class="fgrid" style="margin-bottom:8px">
+        <div class="fg"><div class="flbl">Type</div><select class="fselect" id="el-type"><option value="sent">📤 Email Sent</option><option value="received">📥 Email Received</option><option value="call">📞 Call</option><option value="meeting">🤝 Meeting</option><option value="note">📝 Note</option></select></div>
+        <div class="fg"><div class="flbl">Date</div><input class="finput" id="el-date" type="date" value="${TODAY}"></div>
+        <div class="fg full"><div class="flbl">Subject</div><input class="finput" id="el-subj" placeholder="Re: Introduction…"></div>
+        <div class="fg full"><div class="flbl">Body / Notes</div><textarea class="ftextarea" id="el-body" style="min-height:80px" placeholder="Paste email body or type notes…"></textarea></div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="addEmail(${c.id})">Save</button>${c.email?`<button class="btn btn-outline btn-sm" onclick="window.open('mailto:${c.email}?subject=Garden Advisory — Follow Up')">✉ Compose in Email Client</button>`:''}</div>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px">${emails.length} communication${emails.length!==1?'s':''}</div>
+    ${emails.length?emails.map((e,i)=>`<div class="email-item">
+      <div class="email-hd" onclick="toggleEmail(${i})"><span class="et ${ET_CSS[e.type]||'et-note'}">${ET_LBL[e.type]||e.type}</span><span class="email-subj">${e.subject||'(no subject)'}</span><span class="email-date">${e.date||''}</span><span style="font-size:11px;color:var(--g400);transition:transform .2s" id="eico-${i}">▾</span></div>
+      <div class="email-body" id="ebody-${i}"><div class="email-body-inner">${(e.body||'').replace(/</g,'&lt;')}</div><div style="margin-top:6px"><button class="btn btn-xs btn-danger" onclick="delEmail(${c.id},${i})">Delete</button></div></div>
+    </div>`).join(''):'<div style="color:var(--g400);font-size:12px;text-align:center;padding:16px">No communications logged yet.</div>'}`;
+}
+function addEmail(cid){
+  const c=contacts.find(x=>x.id===cid);if(!c)return;
+  const subj=document.getElementById('el-subj').value.trim();
+  const body=document.getElementById('el-body').value.trim();
+  if(!subj&&!body){toast('Add a subject or body');return;}
+  if(!c.emails)c.emails=[];
+  c.emails.unshift({type:document.getElementById('el-type').value,date:document.getElementById('el-date').value,subject:subj,body});
+  saveC();renderEmailsTab(c);document.getElementById('cd-ecnt').textContent=c.emails.length;toast('Communication logged ✓');
+}
+function toggleEmail(i){const b=document.getElementById('ebody-'+i);b.classList.toggle('open')}
+function delEmail(cid,idx){const c=contacts.find(x=>x.id===cid);if(!c)return;c.emails.splice(idx,1);saveC();renderEmailsTab(c);document.getElementById('cd-ecnt').textContent=(c.emails||[]).length}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INVOICES
+// ══════════════════════════════════════════════════════════════════════════════
+function filterInv(){
+  const q=(document.getElementById('i-srch').value||'').toLowerCase();
+  const st=document.getElementById('i-fstatus').value;
+  iFiltered=invoices.filter(inv=>{if(q&&![inv.invoiceNumber,inv.clientName,inv.notes].join(' ').toLowerCase().includes(q))return false;if(st&&invStatus(inv)!==st)return false;return true;});
+  if(iSortF){iFiltered.sort((a,b)=>{let va=a[iSortF],vb=b[iSortF];if(typeof va==='number')return iSortA?va-vb:vb-va;va=String(va||'');vb=String(vb||'');return iSortA?va.localeCompare(vb):vb.localeCompare(va)})}
+  document.getElementById('i-count').textContent=`${iFiltered.length} of ${invoices.length}`;
+  renderInvKPIs();renderInvTable();
+}
+function invSort(f){if(iSortF===f)iSortA=!iSortA;else{iSortF=f;iSortA=true}filterInv()}
+function renderInvKPIs(){
+  const tI=invoices.reduce((s,i)=>s+i.invoiceAmount,0);
+  const tP=invoices.reduce((s,i)=>s+(i.amountPaid||0),0);
+  const oD=invoices.filter(i=>invStatus(i)==='Overdue').reduce((s,i)=>s+(i.invoiceAmount-(i.amountPaid||0)),0);
+  const rate=tI>0?Math.round(tP/tI*100):0;
+  document.getElementById('inv-kpis').innerHTML=`
+    <div class="kpi c1"><div class="kpi-lbl">Total Invoiced</div><div class="kpi-val">${fmtM(tI)}</div><div class="kpi-sub">All time</div></div>
+    <div class="kpi c2"><div class="kpi-lbl">Collected</div><div class="kpi-val">${fmtM(tP)}</div><div class="kpi-sub">Received</div></div>
+    <div class="kpi c3"><div class="kpi-lbl">Outstanding</div><div class="kpi-val">${fmtM(tI-tP)}</div><div class="kpi-sub">Awaiting</div></div>
+    <div class="kpi c4"><div class="kpi-lbl">Overdue</div><div class="kpi-val">${fmtM(oD)}</div><div class="kpi-sub">Past due</div></div>
+    <div class="kpi c5"><div class="kpi-lbl">Collection Rate</div><div class="kpi-val">${rate}%</div><div class="kpi-sub">Of invoiced</div></div>`;
+}
+function renderInvTable(){
+  const tb=document.getElementById('inv-tb');
+  if(!iFiltered.length){tb.innerHTML='<tr><td colspan="9" style="text-align:center;padding:36px;color:var(--g400)">No invoices match.</td></tr>';return;}
+  tb.innerHTML=iFiltered.map(inv=>{
+    const st=invStatus(inv),bal=inv.invoiceAmount-(inv.amountPaid||0);
+    const aging=inv.dueDate?daysB(inv.dueDate,TODAY):null;
+    const agTxt=st==='Paid'?'—':aging!==null?(aging>0?`<span style="color:var(--red);font-weight:600">${aging}d late</span>`:`${Math.abs(aging)}d left`):'—';
+    return`<tr onclick="openID(${inv.id})"><td class="mono">${inv.invoiceNumber}</td><td style="font-weight:500">${inv.clientName}</td><td>${inv.dateSent||'—'}</td><td>${inv.dueDate||'—'}</td><td class="text-right" style="font-weight:600">${fmtM(inv.invoiceAmount)}</td><td class="text-right" style="color:var(--green)">${fmtM(inv.amountPaid)}</td><td class="text-right" style="font-weight:600;color:${bal>0?'var(--red)':'var(--green)'}">${fmtM(bal)}</td><td>${sBadge(st)}</td><td style="font-size:11px">${agTxt}</td></tr>`;
+  }).join('');
+}
+
+// ── Invoice Form ────────────────────────────────────────────────────────────
+function openInvForm(id){
+  ifEditId=id||null;const inv=id?invoices.find(x=>x.id===id):null;
+  document.getElementById('if-title').textContent=inv?'Edit Invoice':'Add Invoice';
+  document.getElementById('if-sub').textContent=inv?inv.invoiceNumber:'';
+  document.getElementById('if-num').value=inv?inv.invoiceNumber:'';
+  document.getElementById('if-client').value=inv?inv.clientName:'';
+  document.getElementById('if-sent').value=inv?inv.dateSent:'';
+  document.getElementById('if-due').value=inv?inv.dueDate:'';
+  document.getElementById('if-amount').value=inv?inv.invoiceAmount:'';
+  document.getElementById('if-paid').value=inv?inv.amountPaid:0;
+  document.getElementById('if-datepaid').value=inv?inv.datePaid:'';
+  document.getElementById('if-notes').value=inv?inv.notes:'';
+  document.getElementById('if-del').style.display=inv?'inline-flex':'none';
+  document.getElementById('if-del').onclick=()=>{if(confirm('Delete?')){invoices=invoices.filter(x=>x.id!==ifEditId);saveI();closeIF();refresh();toast('Invoice deleted')}};
+  document.getElementById('ov-iform').classList.add('open');
+}
+function closeIF(){document.getElementById('ov-iform').classList.remove('open')}
+function saveIF(){
+  const num=document.getElementById('if-num').value.trim(),client=document.getElementById('if-client').value.trim(),amt=parseFloat(document.getElementById('if-amount').value)||0;
+  if(!num||!client||!amt){toast('Invoice #, Client, Amount required');return;}
+  const data={invoiceNumber:num,clientName:client,dateSent:document.getElementById('if-sent').value,dueDate:document.getElementById('if-due').value,invoiceAmount:amt,amountPaid:parseFloat(document.getElementById('if-paid').value)||0,datePaid:document.getElementById('if-datepaid').value,notes:document.getElementById('if-notes').value.trim()};
+  if(ifEditId){const idx=invoices.findIndex(x=>x.id===ifEditId);if(idx>=0)invoices[idx]={...invoices[idx],...data};toast('Updated ✓');}
+  else{invoices.push({id:Math.max(0,...invoices.map(x=>x.id))+1,...data});toast('Invoice added ✓');}
+  saveI();closeIF();refresh();
+}
+
+// ── Invoice Detail ──────────────────────────────────────────────────────────
+function openID(id){
+  const inv=invoices.find(x=>x.id===id);if(!inv)return;curDetI=id;
+  const st=invStatus(inv),bal=inv.invoiceAmount-(inv.amountPaid||0),pct=inv.invoiceAmount>0?Math.min(100,Math.round((inv.amountPaid||0)/inv.invoiceAmount*100)):0;
+  const pC=pct>=100?'var(--green)':pct>0?'var(--gold)':'var(--g300)';
+  document.getElementById('id-title').textContent=inv.invoiceNumber;
+  document.getElementById('id-sub').innerHTML=`${inv.clientName} ${sBadge(st)}`;
+  const r=(l,v)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g400);min-width:100px">${l}</span><span style="font-size:12.5px">${v}</span></div>`;
+  document.getElementById('id-body').innerHTML=`
+    <div style="background:var(--g100);border:1px solid var(--g200);border-radius:10px;padding:13px 15px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:600;color:var(--navy)">${fmtM(inv.amountPaid||0)} of ${fmtM(inv.invoiceAmount)}</span><span style="font-size:12px;font-weight:700;color:${pC}">${pct}%</span></div>
+      <div style="height:9px;background:var(--g200);border-radius:5px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pC};border-radius:5px"></div></div>
+      ${bal>0?`<div style="font-size:11px;color:var(--red);margin-top:5px;font-weight:600">Balance: ${fmtM(bal)}</div>`:''}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">
+      ${r('Invoice #',`<span class="mono">${inv.invoiceNumber}</span>`)}${r('Client',inv.clientName)}
+      ${r('Date Sent',inv.dateSent||'—')}${r('Due Date',inv.dueDate||'—')}
+      ${r('Date Paid',inv.datePaid||'—')}${r('Amount',`<strong>${fmtM(inv.invoiceAmount)}</strong>`)}
+      ${r('Paid',`<span style="color:var(--green)">${fmtM(inv.amountPaid)}</span>`)}${r('Status',sBadge(st))}
+    </div>${inv.notes?`<div style="background:var(--g100);border:1px solid var(--g200);border-radius:8px;padding:10px;margin-top:10px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g400);margin-bottom:3px">Notes</div><div style="font-size:12px;line-height:1.5">${inv.notes}</div></div>`:''}`;
+  document.getElementById('id-edit').onclick=()=>{closeID();openInvForm(id)};
+  document.getElementById('id-del').onclick=()=>{if(confirm('Delete?')){invoices=invoices.filter(x=>x.id!==id);saveI();closeID();refresh();toast('Deleted')}};
+  document.getElementById('id-pay').onclick=()=>openPay(id);
+  document.getElementById('ov-idet').classList.add('open');
+}
+function closeID(){document.getElementById('ov-idet').classList.remove('open');curDetI=null}
+function openPay(id){const inv=invoices.find(x=>x.id===id);if(!inv)return;payId=id;const bal=inv.invoiceAmount-(inv.amountPaid||0);document.getElementById('pay-sub').textContent=`${inv.invoiceNumber} · Balance: ${fmtM(bal)}`;document.getElementById('p-amt').value=bal>0?bal:'';document.getElementById('p-date').value=TODAY;document.getElementById('p-note').value='';document.getElementById('ov-pay').classList.add('open')}
+function closePay(){document.getElementById('ov-pay').classList.remove('open')}
+function savePay(){const inv=invoices.find(x=>x.id===payId);if(!inv)return;const amt=parseFloat(document.getElementById('p-amt').value)||0;if(amt<=0){toast('Enter amount');return;}inv.amountPaid=(inv.amountPaid||0)+amt;const pd=document.getElementById('p-date').value;if(pd)inv.datePaid=pd;const n=document.getElementById('p-note').value.trim();if(n)inv.notes=(inv.notes?inv.notes+' | ':'')+`Payment ${fmtM(amt)} on ${pd}${n?' — '+n:''}`;saveI();closePay();closeID();refresh();toast(`Payment ${fmtM(amt)} recorded ✓`)}
+
+// ── PDF Upload ──────────────────────────────────────────────────────────────
+function openUpload(){document.getElementById('ef-panel').style.display='none';document.getElementById('pdf-status').style.display='none';document.getElementById('u-save').disabled=true;document.getElementById('pdf-file').value='';['u-num','u-client','u-sent','u-due','u-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('u-amt').value='';document.getElementById('u-paid').value='0';document.getElementById('ov-upload').classList.add('open')}
+function closeUpload(){document.getElementById('ov-upload').classList.remove('open')}
+function handleDrop(e){e.preventDefault();document.getElementById('drop-zone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.name.endsWith('.pdf'))handlePDF(f);else toast('Please drop a PDF')}
+async function handlePDF(file){
+  if(!file)return;const status=document.getElementById('pdf-status');status.style.display='block';status.textContent='⏳ Extracting…';
+  try{const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;let txt='';for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=tc.items.map(i=>i.str).join(' ')+'\n';}
+  status.textContent=`✅ Extracted ${txt.length} chars from ${pdf.numPages} page${pdf.numPages>1?'s':''}`;extractFields(txt);document.getElementById('ef-panel').style.display='block';document.getElementById('u-save').disabled=false;
+  }catch(err){status.textContent='❌ Could not read PDF — enter fields manually';document.getElementById('ef-panel').style.display='block';document.getElementById('u-save').disabled=false;console.error(err)}
+}
+function extractFields(text){
+  const im=text.match(/invoice\s*#?\s*:?\s*([A-Z0-9][\w\-]+)/i);if(im)document.getElementById('u-num').value=im[1];
+  const dRe=/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/g;const dates=[];let m;while((m=dRe.exec(text))!==null){let y=m[3];if(y.length===2)y='20'+y;const d=`${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;if(!isNaN(new Date(d).getTime()))dates.push(d)}
+  const iRe=/(\d{4})-(\d{2})-(\d{2})/g;while((m=iRe.exec(text))!==null){if(!isNaN(new Date(m[0]).getTime())&&!dates.includes(m[0]))dates.push(m[0])}
+  if(dates[0])document.getElementById('u-sent').value=dates[0];if(dates[1])document.getElementById('u-due').value=dates[1];
+  const aRe=/\$\s?([\d,]+\.?\d*)/g;const amts=[];while((m=aRe.exec(text))!==null)amts.push(parseFloat(m[1].replace(/,/g,'')));amts.sort((a,b)=>b-a);if(amts[0])document.getElementById('u-amt').value=amts[0];
+  const bt=text.match(/(?:bill\s*to|client|customer)\s*:?\s*\n?\s*([A-Z][\w\s&.,'-]{2,40})/i);if(bt)document.getElementById('u-client').value=bt[1].trim();
+}
+function saveUpload(){
+  const num=document.getElementById('u-num').value.trim(),client=document.getElementById('u-client').value.trim(),amt=parseFloat(document.getElementById('u-amt').value)||0;
+  if(!num&&!client&&!amt){toast('Fill in fields');return;}
+  invoices.push({id:Math.max(0,...invoices.map(x=>x.id))+1,invoiceNumber:num||`INV-${invoices.length+1}`,clientName:client||'Unknown',dateSent:document.getElementById('u-sent').value,dueDate:document.getElementById('u-due').value,datePaid:'',invoiceAmount:amt,amountPaid:parseFloat(document.getElementById('u-paid').value)||0,notes:document.getElementById('u-notes').value.trim()});
+  saveI();closeUpload();refresh();toast('Invoice saved from PDF ✓');
+}
+
+// ── Export ───────────────────────────────────────────────────────────────────
+function exportContactsCSV(){
+  const h=['name','email','company','role','linkedin','phone','contactType'];
+  const rows=contacts.map(c=>h.map(k=>`"${String(c[k]||'').replace(/"/g,'""')}"`).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[h.join(','),...rows].join('\n')],{type:'text/csv'}));a.download='GA_Contacts.csv';a.click();toast('Contacts exported ✓');
+}
+function exportInvCSV(){
+  const h=['invoiceNumber','clientName','dateSent','dueDate','datePaid','invoiceAmount','amountPaid','status','notes'];
+  const rows=invoices.map(inv=>h.map(k=>{if(k==='status')return invStatus(inv);return`"${String(inv[k]||'').replace(/"/g,'""')}"`}).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[h.join(','),...rows].join('\n')],{type:'text/csv'}));a.download='GA_Invoices.csv';a.click();toast('Invoices exported ✓');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+function renderDash(){
+  // KPIs
+  const tI=invoices.reduce((s,i)=>s+i.invoiceAmount,0);
+  const tP=invoices.reduce((s,i)=>s+(i.amountPaid||0),0);
+  const oD=invoices.filter(i=>invStatus(i)==='Overdue').reduce((s,i)=>s+(i.invoiceAmount-(i.amountPaid||0)),0);
+  const fuDue=contacts.reduce((s,c)=>s+(c.followUps||[]).filter(f=>!f.done&&f.date<=TODAY).length,0);
+  document.getElementById('dash-kpis').innerHTML=`
+    <div class="kpi c1"><div class="kpi-lbl">Contacts</div><div class="kpi-val">${contacts.length}</div><div class="kpi-sub">Total in CRM</div></div>
+    <div class="kpi c5"><div class="kpi-lbl">Follow-ups Due</div><div class="kpi-val">${fuDue}</div><div class="kpi-sub">Today or overdue</div></div>
+    <div class="kpi c2"><div class="kpi-lbl">Collected</div><div class="kpi-val">${fmtM(tP)}</div><div class="kpi-sub">Payments received</div></div>
+    <div class="kpi c3"><div class="kpi-lbl">Outstanding</div><div class="kpi-val">${fmtM(tI-tP)}</div><div class="kpi-sub">Awaiting payment</div></div>
+    <div class="kpi c4"><div class="kpi-lbl">Overdue</div><div class="kpi-val">${fmtM(oD)}</div><div class="kpi-sub">Past due invoices</div></div>
+    <div class="kpi c6"><div class="kpi-lbl">Collection Rate</div><div class="kpi-val">${tI>0?Math.round(tP/tI*100):0}%</div><div class="kpi-sub">Of invoiced</div></div>`;
+  renderTypesDonut();renderInvStatusDonut();renderRevChart();renderDashFups();renderAttention();
+}
+
+function buildDonut(data,size){
+  const total=data.reduce((s,d)=>s+d.value,0);if(!total)return`<svg width="${size}" height="${size}"></svg>`;
+  const cx=size/2,cy=size/2,r=size*.38,ir=size*.26;let angle=-Math.PI/2,paths='';
+  data.forEach(d=>{if(!d.value)return;const sw=(d.value/total)*2*Math.PI,lg=sw>Math.PI?1:0;
+    const x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(angle+sw),y2=cy+r*Math.sin(angle+sw);
+    const ix1=cx+ir*Math.cos(angle+sw),iy1=cy+ir*Math.sin(angle+sw),ix2=cx+ir*Math.cos(angle),iy2=cy+ir*Math.sin(angle);
+    paths+=`<path d="M${x1},${y1} A${r},${r} 0 ${lg} 1 ${x2},${y2} L${ix1},${iy1} A${ir},${ir} 0 ${lg} 0 ${ix2},${iy2} Z" fill="${d.color}"/>`;angle+=sw;});
+  paths+=`<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--navy)" font-family="Playfair Display">${total}</text><text x="${cx}" y="${cy+11}" text-anchor="middle" font-size="9" fill="var(--g400)">total</text>`;
+  return`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths}</svg>`;
+}
+
+function renderTypesDonut(){
+  const tc={};contacts.forEach(c=>tc[c.contactType]=(tc[c.contactType]||0)+1);
+  const data=Object.entries(tc).map(([k,v])=>({label:k,value:v,color:TYPE_COLORS[k]||'#999'}));
+  const svg=buildDonut(data,140);
+  const leg=data.map(d=>`<div class="dl-item"><span class="dl-dot" style="background:${d.color}"></span>${d.label}<span class="dl-val">${d.value}</span></div>`).join('');
+  document.getElementById('ch-types').innerHTML=svg+`<div class="dl">${leg}</div>`;
+}
+function renderInvStatusDonut(){
+  const sc={Paid:0,Pending:0,Partial:0,Overdue:0,Draft:0};invoices.forEach(i=>sc[invStatus(i)]++);
+  const colors={Paid:'#1A5E38',Pending:'#1E3A8A',Partial:'#92400E',Overdue:'#991B1B',Draft:'#A89E8C'};
+  const data=Object.entries(sc).filter(([,v])=>v>0).map(([k,v])=>({label:k,value:v,color:colors[k]}));
+  const svg=buildDonut(data,140);
+  const leg=data.map(d=>`<div class="dl-item"><span class="dl-dot" style="background:${d.color}"></span>${d.label}<span class="dl-val">${d.value}</span></div>`).join('');
+  document.getElementById('ch-invstat').innerHTML=svg+`<div class="dl">${leg}</div>`;
+}
+function renderRevChart(){
+  const months={};invoices.forEach(inv=>{if(!inv.dateSent)return;const m=inv.dateSent.slice(0,7);if(!months[m])months[m]={inv:0,paid:0};months[m].inv+=inv.invoiceAmount;months[m].paid+=(inv.amountPaid||0)});
+  const keys=Object.keys(months).sort().slice(-6);
+  if(!keys.length){document.getElementById('ch-rev').innerHTML='<div style="color:var(--g400);text-align:center;padding:16px">No data</div>';return;}
+  const max=Math.max(...keys.map(k=>months[k].inv),1);const w=460,h=180,pad=38,barW=Math.min(24,Math.floor((w-pad*2)/keys.length/2.5));
+  let svg=`<svg width="100%" viewBox="0 0 ${w} ${h}">`;
+  for(let i=0;i<=4;i++){const y=pad+(h-pad*2)*(1-i/4);svg+=`<line x1="${pad}" y1="${y}" x2="${w-10}" y2="${y}" stroke="var(--g200)" stroke-dasharray="3"/><text x="${pad-4}" y="${y+3}" text-anchor="end" font-size="8.5" fill="var(--g400)">${fmtMK(max*i/4)}</text>`}
+  keys.forEach((k,i)=>{const cx=pad+28+(i*(w-pad-36)/keys.length);const hI=(months[k].inv/max)*(h-pad*2),hP=(months[k].paid/max)*(h-pad*2);
+    svg+=`<rect x="${cx-barW-1}" y="${h-pad-hI}" width="${barW}" height="${hI}" rx="3" fill="var(--navy)" opacity=".85"/>`;
+    svg+=`<rect x="${cx+1}" y="${h-pad-hP}" width="${barW}" height="${hP}" rx="3" fill="var(--green)" opacity=".85"/>`;
+    svg+=`<text x="${cx}" y="${h-pad+14}" text-anchor="middle" font-size="9.5" fill="var(--g600)">${new Date(k+'-15').toLocaleDateString('en-US',{month:'short'})}</text>`});
+  svg+=`<circle cx="${w-110}" cy="10" r="4" fill="var(--navy)"/><text x="${w-103}" y="13" font-size="9" fill="var(--g600)">Invoiced</text><circle cx="${w-48}" cy="10" r="4" fill="var(--green)"/><text x="${w-41}" y="13" font-size="9" fill="var(--g600)">Paid</text></svg>`;
+  document.getElementById('ch-rev').innerHTML=svg;
+}
+function renderDashFups(){
+  const all=[];contacts.forEach(c=>(c.followUps||[]).filter(f=>!f.done).forEach(f=>all.push({...f,cName:c.name,cId:c.id})));
+  all.sort((a,b)=>a.date.localeCompare(b.date));
+  const upcoming=all.slice(0,6);
+  document.getElementById('dash-fups').innerHTML=upcoming.length?upcoming.map(f=>`<div class="attn-item" onclick="openCD(${f.cId})"><span style="font-size:16px;flex-shrink:0">${f.date<TODAY?'🔴':f.date===TODAY?'🟡':'📅'}</span><div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;color:var(--navy)">${f.cName}</div><div style="font-size:11px;color:var(--g600);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.desc}</div></div><span style="font-size:11px;color:${f.date<TODAY?'var(--red)':'var(--g400)'};font-weight:600;flex-shrink:0">${f.date}</span></div>`).join(''):'<div style="color:var(--g400);text-align:center;padding:16px;font-size:12px">No upcoming follow-ups</div>';
+}
+function renderAttention(){
+  const overdue=invoices.filter(i=>{const s=invStatus(i);return s==='Overdue'||s==='Partial'}).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+  document.getElementById('attn-ct').textContent=overdue.length?`${overdue.length} item${overdue.length!==1?'s':''}`:'All clear!';
+  document.getElementById('attn-list').innerHTML=overdue.length?overdue.map(inv=>{const bal=inv.invoiceAmount-(inv.amountPaid||0);const d=inv.dueDate?daysB(inv.dueDate,TODAY):0;const st=invStatus(inv);
+    return`<div class="attn-item" onclick="openID(${inv.id})"><span style="font-size:16px;flex-shrink:0">${st==='Overdue'?'🔴':'🟡'}</span><div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;color:var(--navy)">${inv.clientName} · <span style="font-weight:400;color:var(--g600)">${inv.invoiceNumber}</span></div><div style="font-size:11px;color:var(--g600)">${st==='Overdue'?d+' days past due':'Partial payment'} · Due ${inv.dueDate||'—'}</div></div><span style="font-size:13px;font-weight:700;color:var(--red);flex-shrink:0">${fmtM(bal)}</span></div>`}).join(''):'<div style="color:var(--g400);text-align:center;padding:16px;font-size:12px">✅ No overdue invoices</div>';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// OUTLOOK CALENDAR INTEGRATION (Microsoft Graph API + MSAL.js)
+// ══════════════════════════════════════════════════════════════════════════════
+let msalInstance=null,olAccount=null;
+const OL_SCOPES=['Calendars.ReadWrite'];
+
+function olConnected(){return!!(msalInstance&&olAccount)}
+
+function updateOLStatus(){
+  const dot=document.getElementById('ol-status-dot');
+  if(olConnected()){
+    dot.style.background='var(--green)';dot.title='Connected to Outlook';
+    document.getElementById('ol-connected').style.display='block';
+    document.getElementById('ol-setup-panel').style.display='none';
+    document.getElementById('ol-user-info').textContent=`Signed in as ${olAccount.username}`;
+  }else{
+    dot.style.background='var(--red)';dot.title='Not connected';
+    document.getElementById('ol-connected').style.display='none';
+    document.getElementById('ol-setup-panel').style.display='block';
+  }
+}
+
+function openOutlookSetup(){
+  const savedId=ls.get('ga_ol_client_id');
+  if(savedId)document.getElementById('ol-client-id').value=savedId;
+  updateOLStatus();
+  document.getElementById('ol-error').style.display='none';
+  document.getElementById('ov-outlook').classList.add('open');
+}
+function closeOL(){document.getElementById('ov-outlook').classList.remove('open')}
+
+async function connectOutlook(){
+  const clientId=document.getElementById('ol-client-id').value.trim();
+  if(!clientId||clientId.length<10){document.getElementById('ol-error').style.display='block';document.getElementById('ol-error').textContent='Please enter a valid Client ID';return;}
+  ls.set('ga_ol_client_id',clientId);
+  try{
+    document.getElementById('ol-connect-btn').textContent='⏳ Connecting…';
+    document.getElementById('ol-error').style.display='none';
+    const config={auth:{clientId,authority:'https://login.microsoftonline.com/consumers',redirectUri:window.location.href.split('?')[0].split('#')[0]},cache:{cacheLocation:'localStorage'}};
+    msalInstance=new msal.PublicClientApplication(config);
+    await msalInstance.initialize();
+    // Try silent first
+    const accounts=msalInstance.getAllAccounts();
+    if(accounts.length>0){
+      olAccount=accounts[0];
+      try{await msalInstance.acquireTokenSilent({scopes:OL_SCOPES,account:olAccount});updateOLStatus();toast('Connected to Outlook ✓');document.getElementById('ol-connect-btn').textContent='🔗 Connect to Outlook';return;}catch{}
+    }
+    // Interactive login
+    const resp=await msalInstance.loginPopup({scopes:OL_SCOPES});
+    olAccount=resp.account;
+    updateOLStatus();
+    toast('Connected to Outlook ✓');
+  }catch(err){
+    console.error('MSAL error:',err);
+    document.getElementById('ol-error').style.display='block';
+    document.getElementById('ol-error').textContent=err.message||'Connection failed. Check your Client ID and try again.';
+    msalInstance=null;olAccount=null;
+  }
+  document.getElementById('ol-connect-btn').textContent='🔗 Connect to Outlook';
+}
+
+function disconnectOutlook(){
+  if(msalInstance&&olAccount){try{msalInstance.logout({account:olAccount})}catch{}}
+  msalInstance=null;olAccount=null;
+  updateOLStatus();toast('Disconnected from Outlook');
+}
+
+async function getOLToken(){
+  if(!msalInstance||!olAccount)throw new Error('Not connected');
+  try{const resp=await msalInstance.acquireTokenSilent({scopes:OL_SCOPES,account:olAccount});return resp.accessToken;}
+  catch{const resp=await msalInstance.acquireTokenPopup({scopes:OL_SCOPES});olAccount=resp.account;return resp.accessToken;}
+}
+
+async function createOutlookEvent(fu,contact){
+  const token=await getOLToken();
+  const startDT=`${fu.date}T${fu.time||'09:00'}:00`;
+  const endDate=new Date(`${fu.date}T${fu.time||'09:00'}:00`);
+  endDate.setMinutes(endDate.getMinutes()+30);
+  const endDT=endDate.toISOString().replace('Z','');
+  const event={
+    subject:`Follow up: ${contact.name}${contact.company?' ('+contact.company+')':''}`,
+    body:{contentType:'Text',content:`${fu.desc}\n\nContact: ${contact.name}\nEmail: ${contact.email||'N/A'}\nPhone: ${contact.phone||'N/A'}\nCompany: ${contact.company||'N/A'}\n\n— Garden Advisory Dashboard`},
+    start:{dateTime:startDT,timeZone:'America/Los_Angeles'},
+    end:{dateTime:endDT,timeZone:'America/Los_Angeles'},
+    isReminderOn:true,
+    reminderMinutesBeforeStart:15
+  };
+  const resp=await fetch('https://graph.microsoft.com/v1.0/me/events',{
+    method:'POST',
+    headers:{'Authorization':`Bearer ${token}`,'Content-Type':'application/json'},
+    body:JSON.stringify(event)
+  });
+  if(!resp.ok){const err=await resp.text();throw new Error(`Graph API error: ${resp.status} ${err}`);}
+  return await resp.json();
+}
+
+// Try to silently reconnect on page load if Client ID is saved
+async function tryOLReconnect(){
+  const clientId=ls.get('ga_ol_client_id');
+  if(!clientId||!window.msal)return;
+  try{
+    const config={auth:{clientId,authority:'https://login.microsoftonline.com/consumers',redirectUri:window.location.href.split('?')[0].split('#')[0]},cache:{cacheLocation:'localStorage'}};
+    msalInstance=new msal.PublicClientApplication(config);
+    await msalInstance.initialize();
+    const accounts=msalInstance.getAllAccounts();
+    if(accounts.length>0){
+      olAccount=accounts[0];
+      await msalInstance.acquireTokenSilent({scopes:OL_SCOPES,account:olAccount});
+      updateOLStatus();
+    }else{msalInstance=null;}
+  }catch{msalInstance=null;olAccount=null;}
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+function refresh(){filterContacts();filterInv();renderDash()}
+['ov-cform','ov-cdet','ov-iform','ov-idet','ov-pay','ov-upload','ov-outlook'].forEach(id=>{document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')})});
+loadData();refresh();tryOLReconnect();
+</script>
+</body>
+</html>
